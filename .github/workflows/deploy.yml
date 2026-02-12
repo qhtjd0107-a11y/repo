@@ -1,0 +1,37 @@
+name: Vibe Coding Deploy
+
+on:
+  push:
+    branches: [ "main" ] # main 브랜치에 푸시하면 발동!
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Build with Maven
+      run: mvn clean package -DskipTests # JAR 패키지 만들기
+
+    - name: Deploy to VM via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.VM_HOST }}
+        username: ${{ secrets.VM_USER }}
+        key: ${{ secrets.VM_SSH_KEY }}
+        script: |
+          mkdir -p ~/app
+          # 기존 실행 중인 서버 종료 (8080 포트)
+          sudo fuser -k 8080/tcp || true
+          # 여기에 실제 파일을 옮기고 실행하는 로직이 들어가야 하지만, 
+          # 우선은 배포 로봇이 VM에 잘 접속되는지 확인부터 합니다.
+          echo "VM에 접속 성공! 이제 여기서 서버를 띄우면 됩니다."
